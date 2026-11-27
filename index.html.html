@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>벼락치기 연구소</title>
+<style>
+:root{--ink:#242743;--muted:#777d96;--purple:#6557d9;--line:#e8e9f2;--bg:#f4f5fc;--green:#16865e}
+*{box-sizing:border-box}body{margin:0;padding:20px;background:linear-gradient(135deg,#f4f2ff,#edf7ff);font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;color:var(--ink)}
+main{max-width:850px;margin:auto}.hero{background:#242843;color:white;border-radius:24px;padding:25px;box-shadow:0 12px 30px #25294b20}
+.eyebrow{font-size:11px;letter-spacing:2px;color:#c9c8ff;font-weight:800}.hero h1{font-size:30px;margin:7px 0}.hero p{color:#d7d9eb;margin:0}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:20px}.stat{background:#ffffff14;padding:13px;border-radius:14px}.stat b{display:block;font-size:22px}.stat span{font-size:11px;color:#d4d7e9}
+.progress{height:9px;background:#ffffff25;border-radius:20px;overflow:hidden;margin-top:12px}.progress i{display:block;height:100%;background:#f6d77c;width:0}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.tab{border:1px solid var(--line);background:#fff;color:#555b76;padding:11px 15px;border-radius:12px;font-weight:800;cursor:pointer}.tab.active{background:var(--purple);color:#fff;border-color:var(--purple)}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px;margin:13px 0;box-shadow:0 6px 20px #282b5009}.view{display:none}.view.active{display:block}h2{font-size:19px;margin:0 0 15px}h3{font-size:15px;margin:18px 0 10px}
+label{display:block;font-size:12px;color:var(--muted);font-weight:800;margin:11px 0 6px}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:11px;padding:11px;font:inherit;color:var(--ink);background:#fff}
+button{font:inherit}.btn{border:0;border-radius:12px;padding:11px 15px;font-weight:800;cursor:pointer}.primary{background:var(--purple);color:#fff}.soft{background:#eef0f8;color:#414665}.green{background:#e5f6ed;color:#14764f}.yellow{background:#fff1d8;color:#8b5a00}.red{background:#ffe9ec;color:#b43f50}.btn:disabled{opacity:.4;cursor:not-allowed}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.formgrid .wide{grid-column:1/-1}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.actions .btn{flex:1;min-width:100px}
+.timer{text-align:center;font-size:clamp(42px,10vw,65px);font-weight:900;font-variant-numeric:tabular-nums;margin:15px 0 0}.status{text-align:center;color:var(--muted);font-size:13px;min-height:22px}
+.item{padding:13px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.itemtop{display:flex;align-items:center;gap:9px}.itemtop strong{flex:1}.muted{color:var(--muted);font-size:12px}.tag{font-size:11px;padding:4px 8px;border-radius:20px;background:#efefff;color:#5d51c5;font-weight:800}.done{color:var(--green);font-weight:800;font-size:12px}.empty{text-align:center;color:var(--muted);padding:18px 5px;font-size:13px}
+.notice{background:#f4f5fc;padding:12px;border-radius:12px;color:#666d87;font-size:12px;line-height:1.6;margin-top:12px}
+.subjectbar{height:8px;background:#eff0f6;border-radius:20px;overflow:hidden;margin-top:7px}.subjectbar i{display:block;height:100%;background:#8277e8}
+@media(max-width:560px){body{padding:12px}.hero,.card{padding:17px}.stats{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:1fr}.formgrid .wide{grid-column:auto}.hero h1{font-size:25px}}
+</style></head>
+<body><main>
+<header class="hero">
+ <div class="eyebrow">STUDY GAME · YOUR PERSONAL LAB</div><h1>🔬 벼락치기 연구소</h1><p>계획하고, 집중하고, 성장하는 나만의 공부 게임!</p>
+ <div class="stats">
+  <div class="stat"><b id="level">Lv. 1</b><span>연구원 레벨</span></div>
+  <div class="stat"><b id="xp">0 XP</b><span>누적 경험치</span></div>
+  <div class="stat"><b id="total">0분</b><span>총 공부 시간</span></div>
+  <div class="stat"><b id="doneCount">0개</b><span>완료한 계획</span></div>
+ </div>
+ <div class="progress"><i id="xpbar"></i></div><div class="muted" style="color:#d7d9eb;margin-top:5px" id="xptext">다음 레벨까지 100 XP</div>
+</header>
+<nav>
+ <button class="tab active" data-tab="dashboard">🏠 연구소</button><button class="tab" data-tab="plans">📚 공부 계획</button><button class="tab" data-tab="timer">⏱️ 공부 타이머</button><button class="tab" data-tab="exam">🗓️ 시험 관리</button><button class="tab" data-tab="stats">📊 공부 통계</button><button class="tab" data-tab="wrong">🧠 오답노트 도우미</button>
+</nav>
+
+<section id="dashboard" class="view active">
+ <div class="card"><h2>🎯 오늘의 연구 현황</h2><div id="dashSummary"></div></div>
+ <div class="card"><h2>📌 다가오는 시험</h2><div id="dashExam" class="empty">시험 날짜를 등록해 봐!</div></div>
+ <div class="card"><h2>📝 오늘의 공부 계획</h2><div id="dashPlans" class="empty">공부 계획을 추가하면 여기에 표시돼.</div></div>
+</section>
+
+<section id="plans" class="view">
+ <div class="card"><h2>➕ 공부 계획 만들기</h2>
+  <div class="formgrid">
+   <div><label>과목</label><select id="planSubject"><option>수학</option><option>영어</option><option>국어</option><option>과학</option><option>사회</option><option>역사</option><option>기타</option></select></div>
+   <div><label>목표 날짜</label><input id="planDate" type="date"></div>
+   <div class="wide"><label>공부할 내용</label><input id="planTask" placeholder="예: 수학 3단원 개념 정리"></div>
+   <div><label>예상 공부 시간 (분)</label><input id="planMinutes" type="number" min="1" value="30"></div>
+   <div style="display:flex;align-items:end"><button class="btn primary" style="width:100%" id="addPlan">+ 계획 추가</button></div>
+  </div>
+ </div>
+ <div class="card"><h2>📋 나의 공부 목록</h2><div id="planList"></div></div>
+</section>
+
+<section id="timer" class="view">
+ <div class="card"><h2>⏱️ 자동 공부 타이머</h2>
+  <label>공부 과목</label><select id="timerSubject"><option>수학</option><option>영어</option><option>국어</option><option>과학</option><option>사회</option><option>역사</option><option>기타</option></select>
+  <div class="timer" id="clock">00:00:00</div><div class="status" id="timerStatus">과목을 선택하고 공부를 시작해 봐!</div>
+  <div class="actions"><button class="btn primary" id="start">공부 시작</button><button class="btn yellow" id="pause" disabled>일시정지</button><button class="btn soft" id="resume" disabled>다시 시작</button><button class="btn red" id="finish" disabled>종료 및 저장</button></div>
+  <div class="notice">실제 시작·일시정지 시각을 저장해 경과 시간을 계산해. 다른 앱으로 전환하거나 브라우저를 닫아도 세션 정보가 남고, 다시 열면 시간이 복구돼. 일시정지한 시간은 공부 시간에서 제외돼. 1분 미만도 공부 기록으로 저장되며 XP는 완료한 1분마다 1씩 지급돼. 기록은 이 브라우저에 저장돼.</div>
+ </div>
+ <div class="card"><h2>📖 최근 공부 기록</h2><div id="timerHistory"></div></div>
+</section>
+
+<section id="exam" class="view">
+ <div class="card"><h2>🗓️ 시험 일정 등록</h2>
+  <div class="formgrid"><div><label>시험 이름</label><input id="examName" placeholder="예: 2학기 기말고사"></div><div><label>시험 날짜</label><input id="examDate" type="date"></div><div class="wide"><button class="btn primary" id="addExam" style="width:100%">시험 일정 저장</button></div></div>
+ </div>
+ <div class="card"><h2>⏳ 시험 D-Day</h2><div id="examList"></div></div>
+</section>
+
+<section id="stats" class="view">
+ <div class="card"><h2>📊 과목별 공부 시간</h2><div id="subjectStats"></div></div>
+ <div class="card"><h2>🏆 나의 성장 기록</h2><div id="growthStats"></div></div>
+</section>
+
+<section id="wrong" class="view">
+ <div class="card"><h2>🧠 오답노트 정리 도우미</h2>
+  <p class="muted">틀린 문제를 기록하면 실수 유형에 맞춰 다시 공부할 방법을 정리해 줘!</p>
+  <div class="formgrid">
+   <div><label>과목</label><select id="wrongSubject"><option>수학</option><option>영어</option><option>국어</option><option>과학</option><option>사회</option><option>역사</option><option>기타</option></select></div>
+   <div><label>틀린 이유</label><select id="wrongType"><option value="concept">개념을 잘 몰랐어요</option><option value="careless">계산·표기 실수</option><option value="read">문제를 잘못 읽었어요</option><option value="memory">암기가 부족했어요</option><option value="time">시간이 부족했어요</option><option value="other">기타</option></select></div>
+   <div class="wide"><label>문제 또는 틀린 내용</label><textarea id="wrongQuestion" rows="2" placeholder="예: 일차방정식의 활용 문제에서 식을 세우는 부분"></textarea></div>
+   <div><label>내가 쓴 답</label><textarea id="wrongMyAnswer" rows="2" placeholder="내가 처음에 쓴 답"></textarea></div>
+   <div><label>정답 또는 올바른 풀이</label><textarea id="wrongCorrect" rows="2" placeholder="정답과 올바른 풀이"></textarea></div>
+   <div class="wide"><label>다음에 기억할 점 (선택)</label><input id="wrongMemo" placeholder="예: 단위를 먼저 확인하고 식을 세우기"></div>
+   <div class="wide"><button class="btn primary" id="addWrong" style="width:100%">오답 저장하고 공부 방법 확인하기</button></div>
+  </div>
+  <div id="wrongHelper" class="notice">오답을 입력하고 저장하면 실수 유형에 맞는 복습 방법을 알려줄게.</div>
+ </div>
+ <div class="card"><h2>📒 나의 오답노트</h2><div id="wrongList"></div></div>
+</section>
+</main>
+<script>
+const KEY="cramLabFullGame_v2";
+const blank=()=>({xp:0,totalMs:0,plans:[],exams:[],logs:[],wrongNotes:[],session:null});
+let data;try{data=JSON.parse(localStorage.getItem(KEY))||blank()}catch{data=blank()}
+data.wrongNotes ||= [];
+const $=id=>document.getElementById(id);
+function persist(){
+  try {
+    localStorage.setItem(KEY, JSON.stringify(data));
+    window.__cramLabSaveError = "";
+  } catch (err) {
+    window.__cramLabSaveError = "브라우저 저장소에 접근할 수 없어. 파일을 크롬에서 직접 열고 사이트 데이터 저장을 허용해 줘.";
+  }
+  render();
+}
+function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function fmt(ms){let n=Math.floor(ms/1000),h=Math.floor(n/3600),m=Math.floor(n%3600/60),s=n%60;return [h,m,s].map(x=>String(x).padStart(2,"0")).join(":")}
+function short(ms){let m=Math.floor(ms/60000),s=Math.floor(ms/1000)%60;return m?`${m}분 ${s}초`:`${s}초`}
+function elapsed(s,now=Date.now()){return s.elapsedMs+(s.runningSince?Math.max(0,now-s.runningSince):0)}
+function dateText(d){return d?new Date(d+"T00:00:00").toLocaleDateString("ko-KR"):"날짜 미정"}
+function today(){return new Date().toISOString().slice(0,10)}
+function dayDiff(d){return Math.ceil((new Date(d+"T00:00:00")-new Date(today()+"T00:00:00"))/86400000)}
+function render(){
+ const completed=data.plans.filter(p=>p.done).length,level=Math.floor(data.xp/100)+1,remain=data.xp%100;
+ $("level").textContent="Lv. "+level;$("xp").textContent=data.xp.toLocaleString()+" XP";$("total").textContent=short(data.totalMs+(data.session?elapsed(data.session):0));$("doneCount").textContent=completed+"개";$("xpbar").style.width=remain+"%";$("xptext").textContent=`다음 레벨까지 ${100-remain} XP`;
+ const s=data.session;$("clock").textContent=s?fmt(elapsed(s)):"00:00:00";$("timerStatus").textContent=!s?"과목을 선택하고 공부를 시작해 봐!":s.runningSince?"집중 중 · 자동 측정 중":"일시정지 상태 · 이어서 공부할 수 있어";
+ $("start").disabled=!!s;$("pause").disabled=!s||!s.runningSince;$("resume").disabled=!s||!!s.runningSince;$("finish").disabled=!s;$("timerSubject").disabled=!!s;
+ const due=data.exams.filter(e=>e.date).sort((a,b)=>a.date.localeCompare(b.date));
+ $("dashSummary").innerHTML=`<div class="itemtop"><strong>오늘 완료한 계획</strong><span class="tag">${completed} / ${data.plans.length}</span></div><div class="itemtop" style="margin-top:12px"><strong>누적 공부 시간</strong><b>${short(data.totalMs)}</b></div><div class="itemtop" style="margin-top:12px"><strong>현재 경험치</strong><b>${data.xp} XP</b></div>`;
+ $("dashExam").innerHTML=due.length?due.slice(0,3).map(e=>`<div class="item"><div class="itemtop"><strong>${safe(e.name)}</strong><span class="tag">${dayDiff(e.date)<0?"종료":dayDiff(e.date)===0?"D-DAY":"D-"+dayDiff(e.date)}</span></div><small class="muted">${dateText(e.date)}</small></div>`).join(""):'<div class="empty">시험 날짜를 등록해 봐!</div>';
+ const todays=data.plans.filter(p=>!p.date||p.date===today());$("dashPlans").innerHTML=todays.length?todays.slice(0,5).map(p=>`<div class="itemtop item"><strong>${safe(p.task)}</strong><span class="${p.done?"done":"tag"}">${p.done?"완료":"미완료"}</span></div>`).join(""):'<div class="empty">오늘 예정된 계획이 없어.</div>';
+ $("planList").innerHTML=data.plans.length?data.plans.slice().sort((a,b)=>(a.date||"").localeCompare(b.date||"")).map(p=>`<div class="item"><div class="itemtop"><span class="tag">${safe(p.subject)}</span><strong style="${p.done?"text-decoration:line-through;color:#9296a8":""}">${safe(p.task)}</strong><span class="muted">${p.minutes}분</span></div><div class="itemtop" style="margin-top:8px"><small class="muted">${dateText(p.date)}</small><span style="flex:1"></span><button class="btn ${p.done?"soft":"green"}" onclick="togglePlan('${p.id}')">${p.done?"완료 취소":"완료 (+30 XP)"}</button><button class="btn red" onclick="deletePlan('${p.id}')">삭제</button></div></div>`).join(""):'<div class="empty">아직 공부 계획이 없어. 위에서 첫 계획을 추가해 봐!</div>';
+ $("examList").innerHTML=due.length?due.map(e=>`<div class="item"><div class="itemtop"><strong>${safe(e.name)}</strong><span class="tag">${dayDiff(e.date)<0?"D+"+Math.abs(dayDiff(e.date)):dayDiff(e.date)===0?"D-DAY":"D-"+dayDiff(e.date)}</span><button class="btn red" onclick="deleteExam('${e.id}')">삭제</button></div><small class="muted">${dateText(e.date)}</small></div>`).join(""):'<div class="empty">등록된 시험이 없어.</div>';
+ const totals={};data.logs.forEach(l=>totals[l.subject]=(totals[l.subject]||0)+l.durationMs);const max=Math.max(1,...Object.values(totals));
+ $("subjectStats").innerHTML=Object.keys(totals).length?Object.entries(totals).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="item"><div class="itemtop"><strong>${safe(k)}</strong><b>${short(v)}</b></div><div class="subjectbar"><i style="width:${v/max*100}%"></i></div></div>`).join(""):'<div class="empty">공부 기록이 쌓이면 과목별 통계가 나타나!</div>';
+ $("growthStats").innerHTML=`<div class="itemtop"><strong>연구원 레벨</strong><b>Lv. ${level}</b></div><div class="itemtop item"><strong>획득 경험치</strong><b>${data.xp} XP</b></div><div class="itemtop item"><strong>완료한 공부 계획</strong><b>${completed}개</b></div><div class="itemtop item"><strong>완료한 공부 세션</strong><b>${data.logs.length}회</b></div>`;
+ const history=data.logs.slice().reverse().slice(0,10);$("timerHistory").innerHTML=history.length?history.map(l=>`<div class="item"><div class="itemtop"><strong>${safe(l.subject)}</strong><b>${short(l.durationMs)}</b></div><small class="muted">${new Date(l.endedAt).toLocaleString("ko-KR")} · +${l.xp} XP</small></div>`).join(""):'<div class="empty">공부를 마치면 기록이 여기에 저장돼!</div>';
+ const notes=data.wrongNotes.slice().reverse();
+ $("wrongList").innerHTML=notes.length?notes.map(n=>`<div class="item"><div class="itemtop"><span class="tag">${safe(n.subject)}</span><strong>${safe(n.typeLabel)}</strong><span class="${n.reviewed?"done":"tag"}">${n.reviewed?"복습 완료":"복습 예정"}</span></div><p style="margin:9px 0 5px"><b>문제:</b> ${safe(n.question)}</p><p class="muted"><b>내 답:</b> ${safe(n.myAnswer||"미입력")}</p><p class="muted"><b>정답/풀이:</b> ${safe(n.correct||"미입력")}</p><div class="notice"><b>복습 도우미:</b> ${safe(n.tip)}${n.memo?"<br><b>기억할 점:</b> "+safe(n.memo):""}</div><div class="actions"><button class="btn ${n.reviewed?"soft":"green"}" onclick="toggleWrong('${n.id}')">${n.reviewed?"복습 취소":"복습 완료"}</button><button class="btn red" onclick="deleteWrong('${n.id}')">삭제</button></div></div>`).join(""):'<div class="empty">아직 저장된 오답이 없어. 위에서 첫 오답을 정리해 봐!</div>';
+}
+window.togglePlan=id=>{let p=data.plans.find(x=>x.id===id);if(!p)return;p.done=!p.done;data.xp=Math.max(0,data.xp+(p.done?30:-30));persist()};
+window.deletePlan=id=>{data.plans=data.plans.filter(x=>x.id!==id);persist()};
+window.deleteExam=id=>{data.exams=data.exams.filter(x=>x.id!==id);persist()};
+$("addPlan").onclick=()=>{let task=$("planTask").value.trim(),minutes=Number($("planMinutes").value);if(!task||minutes<1){alert("공부 내용과 올바른 예상 시간을 입력해 줘.");return}data.plans.push({id:crypto.randomUUID(),subject:$("planSubject").value,task,minutes,date:$("planDate").value,done:false});$("planTask").value="";persist()};
+$("addExam").onclick=()=>{let name=$("examName").value.trim(),date=$("examDate").value;if(!name||!date){alert("시험 이름과 날짜를 입력해 줘.");return}data.exams.push({id:crypto.randomUUID(),name,date});$("examName").value="";persist()};
+const wrongTips={
+ concept:"관련 개념과 공식의 뜻을 교과서나 필기에서 다시 확인한 뒤, 비슷한 문제를 한 문제 더 풀어 봐.",
+ careless:"풀이 마지막에 부호·계산·단위를 한 번씩 확인하는 검산 습관을 들여 봐.",
+ read:"문제에서 구하라는 것과 조건에 밑줄을 긋고, 조건을 빠뜨리지 않았는지 확인해 봐.",
+ memory:"정답을 여러 번 읽기보다 핵심 내용을 가리고 스스로 떠올린 다음 확인해 봐.",
+ time:"문제의 핵심 조건부터 빠르게 정리하는 연습을 하고, 막히는 문제는 표시한 뒤 다음 문제로 넘어가 봐.",
+ other:"틀린 과정을 한 단계씩 다시 살펴보고, 같은 유형의 문제를 다시 풀어 보며 확인해 봐."
+};
+$("addWrong").onclick=()=>{
+ const question=$("wrongQuestion").value.trim();
+ if(!question){alert("문제 또는 틀린 내용을 입력해 줘.");return}
+ const type=$("wrongType").value;
+ const typeLabel=$("wrongType").selectedOptions[0].textContent;
+ const note={
+  id:crypto.randomUUID(),subject:$("wrongSubject").value,type,typeLabel,question,
+  myAnswer:$("wrongMyAnswer").value.trim(),correct:$("wrongCorrect").value.trim(),
+  memo:$("wrongMemo").value.trim(),tip:wrongTips[type],reviewed:false,createdAt:Date.now()
+ };
+ data.wrongNotes.push(note);
+ $("wrongHelper").innerHTML="<b>정리 완료!</b> "+safe(note.tip)+(note.memo?"<br><b>네가 기억할 점:</b> "+safe(note.memo):"");
+ $("wrongQuestion").value="";$("wrongMyAnswer").value="";$("wrongCorrect").value="";$("wrongMemo").value="";
+ persist();
+};
+window.toggleWrong=id=>{const n=data.wrongNotes.find(x=>x.id===id);if(!n)return;n.reviewed=!n.reviewed;persist()};
+window.deleteWrong=id=>{data.wrongNotes=data.wrongNotes.filter(x=>x.id!==id);persist()};
+$("start").onclick=()=>{data.session={subject:$("timerSubject").value,elapsedMs:0,runningSince:Date.now()};persist()};
+$("pause").onclick=()=>{let s=data.session;if(!s||!s.runningSince)return;s.elapsedMs=elapsed(s);s.runningSince=null;persist()};
+$("resume").onclick=()=>{let s=data.session;if(!s||s.runningSince)return;s.runningSince=Date.now();persist()};
+$("finish").onclick=()=>{
+  const s=data.session;
+  if(!s) { $("timerStatus").textContent="진행 중인 공부 세션이 없어."; return; }
+
+  // 먼저 타이머를 종료해 중복 클릭이나 렌더링 문제로 시간이 계속 흐르지 않게 한다.
+  const endedAt=Date.now();
+  const durationMs=Math.max(0,elapsed(s,endedAt));
+  const minutes=Math.floor(durationMs/60000);
+  const sessionSubject=s.subject;
+
+  data.session=null;
+  if(durationMs>0){
+    data.logs.push({subject:sessionSubject,durationMs,endedAt,xp:minutes});
+    data.totalMs+=durationMs;
+    data.xp+=minutes;
+  }
+
+  persist();
+  $("timerStatus").textContent = window.__cramLabSaveError
+    ? "타이머는 종료됐지만 저장에 실패했어: "+window.__cramLabSaveError
+    : `공부 종료 및 저장 완료! ${short(durationMs)} · +${minutes} XP`;
+};
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===b.dataset.tab));});
+window.addEventListener("storage",e=>{if(e.key===KEY){try{data=JSON.parse(e.newValue)||blank();render()}catch{}}});
+render();setInterval(()=>{
+ if(data.session){
+  const current=elapsed(data.session);
+  $("clock").textContent=fmt(current);
+  $("total").textContent=short(data.totalMs+current);
+ }
+},250);
+</script></body></html>
